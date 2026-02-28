@@ -1,0 +1,257 @@
+
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cikgu AI – Full Interactive v1.3</title>
+<link rel="stylesheet" href="cikgu_ai_standard.css">
+
+<style>
+.hidden { display:none; }
+
+.header-yellow{
+    background:#fdd835;
+    padding:10px 14px;
+}
+
+.separator{
+    border:none;
+    border-top:1px solid #e0e0e0;
+    margin:8px 0;
+}
+
+.option{
+    border:1px solid #ccc;
+    border-radius:6px;
+    padding:12px;
+    margin:8px 0;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.option.active{
+    background:#FF9900;
+    color:#fff;
+    border-color:#FF9900;
+}
+
+.btn{
+    background:#9e9e9e;
+    color:#fff;
+    transition:0.2s;
+}
+
+.btn:hover{
+    background:#3366CC;
+}
+
+.btn-submit:hover{
+    background:#2e7d32;
+}
+
+.btn-row{
+    display:flex;
+    gap:10px;
+}
+
+.score-box{
+    padding:16px;
+}
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+<!-- LANDING -->
+<div id="landing">
+    <div class="header-yellow">
+        <div class="subject-name">MATEMATIK TINGKATAN 4</div>
+    </div>
+    <hr class="separator">
+    <div class="content body-text">
+        <p>Mode Aplikasi (20% Mudah | 50% Sederhana | 30% KBAT)</p>
+        <button class="btn" onclick="showScreen('mode')">Mula Latihan</button>
+    </div>
+</div>
+
+<!-- MODE -->
+<div id="mode" class="hidden">
+    <div class="header-yellow">
+        <div class="subject-name">MATEMATIK TINGKATAN 4</div>
+    </div>
+    <hr class="separator">
+    <div class="content body-text">
+        <p><strong>Mode Aplikasi</strong></p>
+        <p>20% Mudah | 50% Sederhana | 30% KBAT</p>
+        <button class="btn" onclick="showScreen('notice')">Teruskan</button>
+    </div>
+</div>
+
+<!-- NOTICE -->
+<div id="notice" class="hidden">
+    <div class="header-yellow">
+        <div class="subject-name">MATEMATIK TINGKATAN 4</div>
+    </div>
+    <hr class="separator">
+    <div class="content body-text">
+        <p><strong>Arahan</strong></p>
+        <ul>
+            <li>Jawab satu soalan pada satu masa</li>
+            <li>Pilih satu jawapan terbaik</li>
+        </ul>
+        <button class="btn" onclick="startQuiz()">Mula</button>
+    </div>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz" class="hidden">
+    <div class="header-yellow">
+        <div id="topic" class="topic-name"></div>
+        <div id="subtopic" class="subtopic-name"></div>
+    </div>
+    <hr class="separator">
+
+    <div class="content body-text">
+        <p><strong id="progress"></strong></p>
+        <p id="questionText"></p>
+        <div id="optionsContainer"></div>
+
+        <hr class="separator">
+
+        <div class="btn-row">
+            <button class="btn" onclick="prevQuestion()">Back</button>
+            <button id="nextBtn" class="btn" onclick="nextQuestion()" disabled>Next</button>
+            <button id="submitBtn" class="btn hidden" onclick="submitQuiz()">Submit</button>
+        </div>
+    </div>
+</div>
+
+<!-- RESULT -->
+<div id="result" class="hidden">
+    <div class="header-yellow">
+        <div class="topic-name">Keputusan</div>
+    </div>
+    <hr class="separator">
+    <div class="score-box body-text">
+        <p id="finalScore"></p>
+        <button class="btn" onclick="location.reload()">Ulang Latihan</button>
+    </div>
+</div>
+
+</div>
+
+<script>
+
+function showScreen(id){
+    ["landing","mode","notice","quiz","result"].forEach(s=>{
+        document.getElementById(s).classList.add("hidden");
+    });
+    document.getElementById(id).classList.remove("hidden");
+}
+
+const letters = ["A","B","C","D"];
+
+const questions = [
+{topic:"Topik: ASAS NOMBOR",sub:"- Penukaran Asas 2",q:"1011 (asas 2) dalam asas 10?",options:["9","10","11","12"],answer:2},
+{topic:"Topik: FUNGSI KUADRATIK",sub:"- Faktor",q:"Faktor bagi x^2 - 5x + 6?",options:["(x-2)(x-3)","(x-1)(x-6)","(x+2)(x+3)","Tidak boleh"],answer:0},
+{topic:"Topik: OPERASI SET",sub:"- Persilangan",q:"Jika A={1,2,3} B={3,4}, A∩B?",options:["{1}","{3}","{4}","{1,2,3,4}"],answer:1},
+{topic:"Topik: LOGIK",sub:"- Implikasi",q:"Jika A benar dan B palsu, A→B?",options:["Benar","Palsu"],answer:1}
+];
+
+while(questions.length<20){
+    questions.push({...questions[questions.length % 4]});
+}
+
+let current=0;
+let userAnswers=Array(questions.length).fill(null);
+let startTime;
+
+function startQuiz(){
+    startTime=new Date();
+    showScreen('quiz');
+    loadQuestion();
+}
+
+function loadQuestion(){
+    const q=questions[current];
+    document.getElementById("topic").innerText=q.topic;
+    document.getElementById("subtopic").innerText=q.sub;
+    document.getElementById("progress").innerText="Soalan "+(current+1)+" / "+questions.length;
+    document.getElementById("questionText").innerText=q.q;
+
+    const container=document.getElementById("optionsContainer");
+    container.innerHTML="";
+    document.getElementById("nextBtn").disabled=true;
+
+    q.options.forEach((opt,index)=>{
+        const div=document.createElement("div");
+        div.className="option";
+        const label = letters[index] ? letters[index]+". " : "";
+        div.innerText= label + opt;
+        if(userAnswers[current]===index){
+            div.classList.add("active");
+            document.getElementById("nextBtn").disabled=false;
+        }
+        div.onclick=()=>selectOption(index);
+        container.appendChild(div);
+    });
+
+    document.getElementById("submitBtn").classList.add("hidden");
+    document.getElementById("nextBtn").classList.remove("hidden");
+
+    if(current===questions.length-1){
+        document.getElementById("nextBtn").classList.add("hidden");
+        document.getElementById("submitBtn").classList.remove("hidden");
+    }
+}
+
+function selectOption(index){
+    userAnswers[current]=index;
+    const opts=document.querySelectorAll(".option");
+    opts.forEach(o=>o.classList.remove("active"));
+    opts[index].classList.add("active");
+    document.getElementById("nextBtn").disabled=false;
+}
+
+function nextQuestion(){
+    if(current<questions.length-1){
+        current++;
+        loadQuestion();
+    }
+}
+
+function prevQuestion(){
+    if(current>0){
+        current--;
+        loadQuestion();
+    }
+}
+
+function submitQuiz(){
+    let score=0;
+    questions.forEach((q,i)=>{
+        if(userAnswers[i]===q.answer) score++;
+    });
+
+    const endTime=new Date();
+    const diff=(endTime-startTime)/1000;
+    const hours=Math.floor(diff/3600);
+    const minutes=Math.floor((diff%3600)/60);
+
+    showScreen('result');
+
+    let timeText = hours>=1 ? hours+" jam "+minutes+" minit" : minutes+" minit";
+
+    document.getElementById("finalScore").innerHTML=
+        "Skor: "+score+" / "+questions.length+
+        "<br>Peratus: "+Math.round((score/questions.length)*100)+"%"+
+        "<br>Masa: "+timeText;
+}
+
+</script>
+
+</body>
+</html>
